@@ -30,7 +30,6 @@ export default function Home() {
 
   const [view, setView] = useState<View>('raw');
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [showRawColors, setShowRawColors] = useState(true);
 
   if (status === 'idle' || status === 'loading') {
     return <LoadingScreen progress={loadingProgress} />;
@@ -62,7 +61,6 @@ export default function Home() {
           currentPromptString={currentPromptString}
           currentRawStream={currentRawStream}
           isGenerating={isGenerating}
-          showColors={showRawColors}
         />
       ) : (
         <PolishedView
@@ -81,8 +79,6 @@ export default function Home() {
         systemPrompt={systemPrompt}
         onSystemPromptChange={updateSystemPrompt}
         modelDevice={modelDevice}
-        showRawColors={showRawColors}
-        onShowRawColorsChange={setShowRawColors}
         enableThinking={enableThinking}
         onEnableThinkingChange={updateEnableThinking}
       />

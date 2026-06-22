@@ -12,8 +12,6 @@ type Props = {
   systemPrompt: string;
   onSystemPromptChange: (value: string) => void;
   modelDevice: string;
-  showRawColors: boolean;
-  onShowRawColorsChange: (value: boolean) => void;
   enableThinking: boolean;
   onEnableThinkingChange: (value: boolean) => void;
 };
@@ -26,8 +24,6 @@ export function SettingsPanel({
   systemPrompt,
   onSystemPromptChange,
   modelDevice,
-  showRawColors,
-  onShowRawColorsChange,
   enableThinking,
   onEnableThinkingChange,
 }: Props) {
@@ -68,14 +64,6 @@ export function SettingsPanel({
               <p className="text-xs text-muted-foreground/60">Extended reasoning before responding</p>
             </div>
             <Switch checked={enableThinking} onCheckedChange={onEnableThinkingChange} />
-          </div>
-        </section>
-
-        <section className="space-y-3">
-          <p className="text-sm font-medium">Raw view</p>
-          <div className="flex items-center justify-between">
-            <label className="text-sm text-muted-foreground">Color-code input / output</label>
-            <Switch checked={showRawColors} onCheckedChange={onShowRawColorsChange} />
           </div>
         </section>
 

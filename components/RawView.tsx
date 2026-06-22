@@ -16,23 +16,21 @@ function Exchange({
   promptString,
   rawOutput,
   isStreaming,
-  showColors,
 }: {
   promptString: string;
   rawOutput: string;
   isStreaming?: boolean;
-  showColors: boolean;
 }) {
   return (
-    <pre className="whitespace-pre-wrap wrap-break-word border-b border-zinc-800 pb-6 text-sm last:border-none" style={NO_LIGATURES}>
-      <span className={showColors ? 'text-zinc-300' : 'text-zinc-400'}>{promptString}</span>
-      <span className={showColors ? 'text-emerald-400' : 'text-zinc-400'}>{rawOutput}</span>
-      {isStreaming && <span className="animate-pulse text-zinc-500">▌</span>}
+    <pre className="whitespace-pre-wrap wrap-break-word border-b border-zinc-200 pb-6 text-sm last:border-none" style={NO_LIGATURES}>
+      <span className="text-zinc-800">{promptString}</span>
+      <span className="text-zinc-800">{rawOutput}</span>
+      {isStreaming && <span className="animate-pulse text-zinc-400">▌</span>}
     </pre>
   );
 }
 
-export function RawView({ messages, currentPromptString, currentRawStream, isGenerating, showColors }: Props & { showColors: boolean }) {
+export function RawView({ messages, currentPromptString, currentRawStream, isGenerating }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const exchanges = messages
@@ -46,11 +44,11 @@ export function RawView({ messages, currentPromptString, currentRawStream, isGen
   const isEmpty = exchanges.length === 0 && !isGenerating;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-zinc-950 font-mono">
+    <div className="flex-1 overflow-y-auto bg-white font-mono">
       <div className="p-4">
         {isEmpty ? (
           <div className="flex h-full items-center justify-center pt-20">
-            <p className="text-sm text-zinc-600">
+            <p className="text-sm text-zinc-400">
               Send a message to see the raw model I/O
             </p>
           </div>
@@ -61,7 +59,6 @@ export function RawView({ messages, currentPromptString, currentRawStream, isGen
                 key={ex.index}
                 promptString={ex.promptString}
                 rawOutput={ex.rawOutput}
-                showColors={showColors}
               />
             ))}
 
@@ -70,7 +67,6 @@ export function RawView({ messages, currentPromptString, currentRawStream, isGen
                 promptString={currentPromptString}
                 rawOutput={currentRawStream}
                 isStreaming
-                showColors={showColors}
               />
             )}
           </div>
