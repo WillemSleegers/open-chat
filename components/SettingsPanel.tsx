@@ -14,6 +14,8 @@ type Props = {
   modelDevice: string;
   showRawColors: boolean;
   onShowRawColorsChange: (value: boolean) => void;
+  enableThinking: boolean;
+  onEnableThinkingChange: (value: boolean) => void;
 };
 
 const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct-ONNX';
@@ -26,6 +28,8 @@ export function SettingsPanel({
   modelDevice,
   showRawColors,
   onShowRawColorsChange,
+  enableThinking,
+  onEnableThinkingChange,
 }: Props) {
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -54,6 +58,17 @@ export function SettingsPanel({
           <p className="text-xs text-muted-foreground">
             Changes take effect on the next message.
           </p>
+        </section>
+
+        <section className="space-y-3">
+          <p className="text-sm font-medium">Generation</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <label className="text-sm text-muted-foreground">Thinking mode</label>
+              <p className="text-xs text-muted-foreground/60">Extended reasoning before responding</p>
+            </div>
+            <Switch checked={enableThinking} onCheckedChange={onEnableThinkingChange} />
+          </div>
         </section>
 
         <section className="space-y-3">

@@ -1,6 +1,7 @@
 export type Message = {
   role: 'user' | 'assistant';
   content: string;
+  thinking: string;
   rawOutput: string;
   promptString: string;
 };
@@ -20,6 +21,7 @@ export type WorkerInMessage =
       type: 'generate';
       messages: { role: 'user' | 'assistant' | 'system'; content: string }[];
       systemPrompt: string;
+      enableThinking: boolean;
     };
 
 export type WorkerOutMessage =

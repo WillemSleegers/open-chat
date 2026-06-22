@@ -59,6 +59,7 @@ async function loadModel() {
 async function generate(
   messages: { role: "user" | "assistant" | "system"; content: string }[],
   systemPrompt: string,
+  enableThinking: boolean,
 ) {
   if (!generator) {
     post({ type: "error", message: "Model not loaded" })
@@ -74,10 +75,12 @@ async function generate(
     // Get the full formatted prompt string for the raw view
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tokenizer = (generator as any).tokenizer
-    const promptString: string = tokenizer.apply_chat_template(fullMessages, {
+    const basePrompt: string = tokenizer.apply_chat_template(fullMessages, {
       tokenize: false,
       add_generation_prompt: true,
     })
+
+    const promptString = enableThinking ? basePrompt + "<think>\n" : basePrompt
 
     post({ type: "prompt", promptString })
 
@@ -93,7 +96,7 @@ async function generate(
     })
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (generator as any)(fullMessages, {
+    await (generator as any)(promptString, {
       max_new_tokens: 512,
       streamer,
       do_sample: true,
@@ -118,6 +121,6 @@ self.onmessage = async (event: MessageEvent<WorkerInMessage>) => {
   if (msg.type === "load") {
     await loadModel()
   } else if (msg.type === "generate") {
-    await generate(msg.messages, msg.systemPrompt)
+    await generate(msg.messages, msg.systemPrompt, msg.enableThinking)
   }
 }

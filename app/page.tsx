@@ -21,8 +21,10 @@ export default function Home() {
     currentRawStream,
     currentPromptString,
     systemPrompt,
+    enableThinking,
     sendMessage,
     updateSystemPrompt,
+    updateEnableThinking,
     newConversation,
   } = useModel();
 
@@ -67,6 +69,7 @@ export default function Home() {
           messages={messages}
           isGenerating={isGenerating}
           currentRawStream={currentRawStream}
+          enableThinking={enableThinking}
         />
       )}
 
@@ -80,6 +83,8 @@ export default function Home() {
         modelDevice={modelDevice}
         showRawColors={showRawColors}
         onShowRawColorsChange={setShowRawColors}
+        enableThinking={enableThinking}
+        onEnableThinkingChange={updateEnableThinking}
       />
     </div>
   );

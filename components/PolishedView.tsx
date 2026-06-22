@@ -1,13 +1,37 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Message } from '@/lib/types';
 
 type Props = {
   messages: Message[];
   isGenerating: boolean;
   currentRawStream: string;
+  enableThinking: boolean;
 };
+
+function ThinkingBlock({ content, isStreaming }: { content: string; isStreaming?: boolean }) {
+  const [open, setOpen] = useState(!!isStreaming);
+
+  return (
+    <div className="text-xs">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <span className={isStreaming ? 'animate-pulse' : ''}>
+          {isStreaming ? 'Thinking…' : 'Thought'}
+        </span>
+        <span className="text-[10px]">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <pre className="mt-1.5 max-h-48 overflow-y-auto rounded border bg-muted/40 p-2 text-muted-foreground whitespace-pre-wrap font-mono">
+          {content}
+        </pre>
+      )}
+    </div>
+  );
+}
 
 function UserBubble({ content }: { content: string }) {
   return (
@@ -19,29 +43,30 @@ function UserBubble({ content }: { content: string }) {
   );
 }
 
-function AssistantBubble({ content, isStreaming }: { content: string; isStreaming?: boolean }) {
+function AssistantBubble({
+  content,
+  thinking,
+  isStreaming,
+}: {
+  content: string;
+  thinking?: string;
+  isStreaming?: boolean;
+}) {
   return (
     <div className="flex justify-start">
-      <div className="max-w-[75%] rounded-2xl rounded-tl-sm border bg-card px-4 py-2.5 text-sm text-card-foreground">
-        {content}
-        {isStreaming && <span className="ml-0.5 inline-block animate-pulse text-muted-foreground">▌</span>}
+      <div className="max-w-[75%] space-y-2">
+        {thinking && <ThinkingBlock content={thinking} />}
+        <div className="rounded-2xl rounded-tl-sm border bg-card px-4 py-2.5 text-sm text-card-foreground">
+          {content}
+          {isStreaming && <span className="ml-0.5 inline-block animate-pulse text-muted-foreground">▌</span>}
+        </div>
       </div>
     </div>
   );
 }
 
-export function PolishedView({ messages, isGenerating, currentRawStream }: Props) {
-  const bottomRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, currentRawStream]);
-
-  const isEmpty = messages.length === 0 && !isGenerating;
-
-  // Strip special tokens for the streaming preview.
-  // The trailing replace handles partial tokens that haven't finished streaming yet (e.g. "<end_of").
-  const streamingPreview = currentRawStream
+function stripTokens(raw: string): string {
+  return raw
     .replace(/<\|im_end\|>/g, '')
     .replace(/<\|im_start\|>/g, '')
     .replace(/<\|end_of_turn\|>/g, '')
@@ -54,8 +79,33 @@ export function PolishedView({ messages, isGenerating, currentRawStream }: Props
     .replace(/<turn\|>/g, '')
     .replace(/<bos>/g, '')
     .replace(/<eos>/g, '')
-    .replace(/<[^>]*$/, '')
+    .replace(/<[^>]*$/, '') // strip partial trailing token
     .trim();
+}
+
+export function PolishedView({ messages, isGenerating, currentRawStream, enableThinking }: Props) {
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length, currentRawStream]);
+
+  const isEmpty = messages.length === 0 && !isGenerating;
+
+  // <think> is in the prompt; Gemma 4 uses <channel|> to end thinking and start its response.
+  const THINK_END = '<channel|>';
+  const thinkEnd = enableThinking ? currentRawStream.indexOf(THINK_END) : -1;
+  const isThinking = enableThinking && thinkEnd === -1 && currentRawStream.length > 0;
+  const streamingThinking = enableThinking
+    ? thinkEnd !== -1
+      ? currentRawStream.slice(0, thinkEnd).trim()
+      : currentRawStream.trim()
+    : '';
+  const streamingPreview = enableThinking
+    ? thinkEnd !== -1
+      ? stripTokens(currentRawStream.slice(thinkEnd + THINK_END.length))
+      : ''
+    : stripTokens(currentRawStream);
 
   return (
     <div className="flex-1 overflow-y-auto bg-background p-4">
@@ -69,15 +119,24 @@ export function PolishedView({ messages, isGenerating, currentRawStream }: Props
             msg.role === 'user' ? (
               <UserBubble key={i} content={msg.content} />
             ) : (
-              <AssistantBubble key={i} content={msg.content} />
+              <AssistantBubble key={i} content={msg.content} thinking={msg.thinking || undefined} />
             ),
           )}
 
           {isGenerating && (
-            <>
-              {/* The user message was already added to messages; show streaming assistant */}
-              <AssistantBubble content={streamingPreview} isStreaming />
-            </>
+            <div className="flex justify-start">
+              <div className="max-w-[75%] space-y-2">
+                {streamingThinking && (
+                  <ThinkingBlock content={streamingThinking} isStreaming={isThinking} />
+                )}
+                {!isThinking && (
+                  <div className="rounded-2xl rounded-tl-sm border bg-card px-4 py-2.5 text-sm text-card-foreground">
+                    {streamingPreview}
+                    <span className="ml-0.5 inline-block animate-pulse text-muted-foreground">▌</span>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </div>
       )}

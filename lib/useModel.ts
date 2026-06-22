@@ -5,8 +5,17 @@ import type { Message, ModelStatus, LoadingProgress, WorkerOutMessage } from './
 
 export const DEFAULT_SYSTEM_PROMPT = 'You are a helpful assistant.';
 
+const THINK_END = '<channel|>';
+
+function extractThinking(raw: string): string {
+  const end = raw.indexOf(THINK_END);
+  return end !== -1 ? raw.slice(0, end).trim() : '';
+}
+
 function extractCleanContent(raw: string): string {
-  return raw
+  const end = raw.indexOf(THINK_END);
+  const afterThinking = end !== -1 ? raw.slice(end + THINK_END.length) : raw;
+  return afterThinking
     .replace(/<\|im_end\|>/g, '')
     .replace(/<\|im_start\|>/g, '')
     .replace(/<\|end_of_turn\|>/g, '')
@@ -26,6 +35,7 @@ export function useModel() {
   const workerRef = useRef<Worker | null>(null);
   const messagesRef = useRef<Message[]>([]);
   const systemPromptRef = useRef(DEFAULT_SYSTEM_PROMPT);
+  const enableThinkingRef = useRef(false);
   const currentPromptStringRef = useRef('');
 
   const [status, setStatus] = useState<ModelStatus>('idle');
@@ -38,6 +48,7 @@ export function useModel() {
   });
   const [messages, setMessages] = useState<Message[]>([]);
   const [systemPrompt, setSystemPrompt] = useState(DEFAULT_SYSTEM_PROMPT);
+  const [enableThinking, setEnableThinking] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [currentRawStream, setCurrentRawStream] = useState('');
   const [currentPromptString, setCurrentPromptString] = useState('');
@@ -45,6 +56,7 @@ export function useModel() {
   // Keep refs in sync with state so the worker message handler can read latest values
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => { systemPromptRef.current = systemPrompt; }, [systemPrompt]);
+  useEffect(() => { enableThinkingRef.current = enableThinking; }, [enableThinking]);
 
   useEffect(() => {
     const worker = new Worker(new URL('../workers/model.worker.ts', import.meta.url));
@@ -81,6 +93,7 @@ export function useModel() {
 
         case 'done': {
           const clean = extractCleanContent(data.fullOutput);
+          const thinking = extractThinking(data.fullOutput);
           const prompt = currentPromptStringRef.current;
           setMessages((prev) => {
             const updated = [
@@ -88,6 +101,7 @@ export function useModel() {
               {
                 role: 'assistant' as const,
                 content: clean,
+                thinking,
                 rawOutput: data.fullOutput,
                 promptString: prompt,
               },
@@ -123,6 +137,7 @@ export function useModel() {
       const userMessage: Message = {
         role: 'user',
         content,
+        thinking: '',
         rawOutput: '',
         promptString: '',
       };
@@ -137,6 +152,7 @@ export function useModel() {
         type: 'generate',
         messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
         systemPrompt: systemPromptRef.current,
+        enableThinking: enableThinkingRef.current,
       });
     },
     [isGenerating, status],
@@ -145,6 +161,11 @@ export function useModel() {
   const updateSystemPrompt = useCallback((value: string) => {
     setSystemPrompt(value);
     systemPromptRef.current = value;
+  }, []);
+
+  const updateEnableThinking = useCallback((value: boolean) => {
+    setEnableThinking(value);
+    enableThinkingRef.current = value;
   }, []);
 
   const newConversation = useCallback(() => {
@@ -165,8 +186,10 @@ export function useModel() {
     currentRawStream,
     currentPromptString,
     systemPrompt,
+    enableThinking,
     sendMessage,
     updateSystemPrompt,
+    updateEnableThinking,
     newConversation,
   };
 }
