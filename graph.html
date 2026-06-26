@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Open Chat — Codebase Graph</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #graph {
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .link {
+      stroke: rgba(255,255,255,0.12);
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .link.highlighted {
+      stroke: rgba(255,255,255,0.7);
+      stroke-width: 2;
+    }
+    .link.dimmed {
+      stroke: rgba(255,255,255,0.03);
+    }
+
+    .node circle {
+      cursor: pointer;
+      stroke-width: 1.5;
+      transition: r 0.15s;
+    }
+    .node circle:hover {
+      filter: brightness(1.3);
+    }
+    .node.dimmed circle {
+      opacity: 0.15;
+    }
+    .node.dimmed text {
+      opacity: 0.1;
+    }
+
+    .node text {
+      font-size: 11px;
+      fill: #c9d1d9;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Info panel */
+    #info {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 260px;
+      background: rgba(22, 27, 34, 0.95);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 16px;
+      display: none;
+    }
+    #info.visible { display: block; }
+    #info-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e6edf3;
+      margin-bottom: 4px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+    #info-path {
+      font-size: 10px;
+      color: #8b949e;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      margin-bottom: 10px;
+    }
+    #info-desc {
+      font-size: 12px;
+      color: #c9d1d9;
+      line-height: 1.5;
+    }
+    #info-connections {
+      margin-top: 12px;
+      font-size: 11px;
+      color: #8b949e;
+    }
+    #info-connections strong {
+      color: #c9d1d9;
+      display: block;
+      margin-bottom: 4px;
+    }
+    #info-connections span {
+      display: inline-block;
+      background: rgba(255,255,255,0.07);
+      border-radius: 4px;
+      padding: 2px 6px;
+      margin: 2px 2px 2px 0;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+
+    /* Legend */
+    #legend {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(22, 27, 34, 0.9);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    #legend h3 {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8b949e;
+      margin-bottom: 8px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #c9d1d9;
+      margin-bottom: 5px;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Title */
+    #title {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #8b949e;
+    }
+    #title span {
+      color: #e6edf3;
+    }
+
+    /* Hint */
+    #hint {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      font-size: 11px;
+      color: #484f58;
+    }
+  </style>
+</head>
+<body>
+
+<svg id="graph"></svg>
+
+<div id="title">Open Chat / <span>Codebase Graph</span></div>
+
+<div id="info">
+  <div id="info-name"></div>
+  <div id="info-path"></div>
+  <div id="info-desc"></div>
+  <div id="info-connections"></div>
+</div>
+
+<div id="legend">
+  <h3>File type</h3>
+  <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div> app/</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div> lib/</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div> workers/</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fb923c"></div> components/</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div> components/ui/</div>
+</div>
+
+<div id="hint">Scroll to zoom · Drag to pan · Click a node to inspect</div>
+
+<script>
+const nodes = [
+  // app
+  { id: "layout.tsx",       group: "app",       path: "app/layout.tsx",               desc: "HTML shell. Loads Geist fonts and wraps the app. Not interactive — just boilerplate Next.js structure." },
+  { id: "page.tsx",         group: "app",       path: "app/page.tsx",                 desc: "App root component. Calls useModel(), owns the view toggle (raw/polished) and settings panel state, and renders every visible piece of UI." },
+  // lib
+  { id: "useModel.ts",      group: "lib",       path: "lib/useModel.ts",              desc: "The brain of the app. Creates the Web Worker, owns all state (messages, status, stream, settings), handles every message from the worker, and exports sendMessage/newConversation." },
+  { id: "types.ts",         group: "lib",       path: "lib/types.ts",                 desc: "Shared TypeScript types: Message, ModelStatus, LoadingProgress, WorkerInMessage, WorkerOutMessage." },
+  { id: "utils.ts",         group: "lib",       path: "lib/utils.ts",                 desc: "One function: cn(), which merges Tailwind class names using clsx + tailwind-merge." },
+  // worker
+  { id: "model.worker.ts",  group: "worker",    path: "workers/model.worker.ts",      desc: "Runs on a separate thread. Downloads Gemma 4 E2B ONNX (~750MB, cached after first load), formats conversation history into the model's chat template, and streams tokens back one at a time." },
+  // components
+  { id: "Header.tsx",       group: "component", path: "components/Header.tsx",        desc: "Top bar with three zones: title, Raw/Polished view toggle, and action buttons (new conversation, settings). Buttons are disabled while the model is generating." },
+  { id: "LoadingScreen.tsx",group: "component", path: "components/LoadingScreen.tsx", desc: "Full-screen overlay shown while the model downloads. Shows a progress bar, percentage, and the current filename being fetched." },
+  { id: "ChatInput.tsx",    group: "component", path: "components/ChatInput.tsx",     desc: "Fixed-bottom textarea. Enter to send, Shift+Enter for a newline. Clears itself after sending. Disabled while the model is generating." },
+  { id: "RawView.tsx",      group: "component", path: "components/RawView.tsx",       desc: "Monospace view of every exchange: the full formatted prompt string followed by the raw token output. Auto-scrolls during streaming. Shows a pulsing cursor while generating." },
+  { id: "PolishedView.tsx", group: "component", path: "components/PolishedView.tsx",  desc: "Clean chat bubble UI. User messages right-aligned, assistant left-aligned. Strips all special tokens. Renders thinking blocks as collapsible sections when thinking mode is on." },
+  { id: "SettingsPanel.tsx",group: "component", path: "components/SettingsPanel.tsx", desc: "Right-slide sheet with two controls: a system prompt textarea (with Reset button) and a thinking mode toggle. Changes apply to the next message sent." },
+  // ui
+  { id: "button.tsx",       group: "ui",        path: "components/ui/button.tsx",     desc: "Base button component. Supports multiple visual variants (default, outline, ghost, etc.) and sizes via CVA." },
+  { id: "textarea.tsx",     group: "ui",        path: "components/ui/textarea.tsx",   desc: "Styled form textarea with focus ring." },
+  { id: "progress.tsx",     group: "ui",        path: "components/ui/progress.tsx",   desc: "Progress bar with a track and a fill indicator." },
+  { id: "sheet.tsx",        group: "ui",        path: "components/ui/sheet.tsx",      desc: "Accessible slide-out panel primitive (right side). Used by SettingsPanel." },
+  { id: "switch.tsx",       group: "ui",        path: "components/ui/switch.tsx",     desc: "Toggle switch component used by the thinking mode setting." },
+];
+
+const links = [
+  { source: "layout.tsx",        target: "page.tsx",         label: "wraps"   },
+  { source: "page.tsx",          target: "useModel.ts",      label: "calls"   },
+  { source: "page.tsx",          target: "LoadingScreen.tsx",label: "renders" },
+  { source: "page.tsx",          target: "Header.tsx",       label: "renders" },
+  { source: "page.tsx",          target: "RawView.tsx",      label: "renders" },
+  { source: "page.tsx",          target: "PolishedView.tsx", label: "renders" },
+  { source: "page.tsx",          target: "ChatInput.tsx",    label: "renders" },
+  { source: "page.tsx",          target: "SettingsPanel.tsx",label: "renders" },
+  { source: "useModel.ts",       target: "types.ts",         label: "imports" },
+  { source: "useModel.ts",       target: "model.worker.ts",  label: "spawns"  },
+  { source: "LoadingScreen.tsx", target: "types.ts",         label: "imports" },
+  { source: "RawView.tsx",       target: "types.ts",         label: "imports" },
+  { source: "PolishedView.tsx",  target: "types.ts",         label: "imports" },
+  { source: "model.worker.ts",   target: "types.ts",         label: "imports" },
+  { source: "SettingsPanel.tsx", target: "useModel.ts",      label: "imports" },
+  { source: "Header.tsx",        target: "button.tsx",       label: "uses"    },
+  { source: "ChatInput.tsx",     target: "button.tsx",       label: "uses"    },
+  { source: "ChatInput.tsx",     target: "textarea.tsx",     label: "uses"    },
+  { source: "LoadingScreen.tsx", target: "progress.tsx",     label: "uses"    },
+  { source: "SettingsPanel.tsx", target: "sheet.tsx",        label: "uses"    },
+  { source: "SettingsPanel.tsx", target: "button.tsx",       label: "uses"    },
+  { source: "SettingsPanel.tsx", target: "textarea.tsx",     label: "uses"    },
+  { source: "SettingsPanel.tsx", target: "switch.tsx",       label: "uses"    },
+];
+
+const colors = {
+  app:       "#60a5fa",
+  lib:       "#34d399",
+  worker:    "#a78bfa",
+  component: "#fb923c",
+  ui:        "#fbbf24",
+};
+
+const nodeRadius = { app: 14, lib: 14, worker: 16, component: 12, ui: 9 };
+
+const svg = d3.select("#graph");
+const width  = window.innerWidth;
+const height = window.innerHeight;
+
+svg.attr("width", width).attr("height", height);
+
+// Zoom/pan container
+const g = svg.append("g");
+
+svg.call(
+  d3.zoom()
+    .scaleExtent([0.3, 3])
+    .on("zoom", (event) => g.attr("transform", event.transform))
+);
+
+// Arrow markers
+const defs = svg.append("defs");
+const groups = ["app", "lib", "worker", "component", "ui"];
+groups.forEach(group => {
+  defs.append("marker")
+    .attr("id", `arrow-${group}`)
+    .attr("viewBox", "0 -4 8 8")
+    .attr("refX", 8)
+    .attr("refY", 0)
+    .attr("markerWidth", 6)
+    .attr("markerHeight", 6)
+    .attr("orient", "auto")
+    .append("path")
+      .attr("d", "M0,-4L8,0L0,4")
+      .attr("fill", colors[group])
+      .attr("opacity", 0.4);
+});
+
+// Simulation
+const simulation = d3.forceSimulation(nodes)
+  .force("link",    d3.forceLink(links).id(d => d.id).distance(d => {
+    // keep page.tsx cluster tight, ui cluster a bit looser
+    if (d.label === "spawns") return 160;
+    if (d.label === "uses")   return 80;
+    return 110;
+  }))
+  .force("charge",  d3.forceManyBody().strength(-320))
+  .force("center",  d3.forceCenter(width / 2, height / 2))
+  .force("collide", d3.forceCollide().radius(d => nodeRadius[d.group] + 22));
+
+// Links
+const link = g.append("g")
+  .selectAll("line")
+  .data(links)
+  .join("line")
+    .attr("class", "link")
+    .attr("marker-end", d => `url(#arrow-${d.source.group || "component"})`);
+
+// Nodes
+const node = g.append("g")
+  .selectAll("g")
+  .data(nodes)
+  .join("g")
+    .attr("class", "node")
+    .call(
+      d3.drag()
+        .on("start", (event, d) => {
+          if (!event.active) simulation.alphaTarget(0.3).restart();
+          d.fx = d.x; d.fy = d.y;
+        })
+        .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
+        .on("end", (event, d) => {
+          if (!event.active) simulation.alphaTarget(0);
+          d.fx = null; d.fy = null;
+        })
+    )
+    .on("click", (event, d) => {
+      event.stopPropagation();
+      showInfo(d);
+      highlightNode(d);
+    });
+
+node.append("circle")
+  .attr("r",    d => nodeRadius[d.group])
+  .attr("fill", d => colors[d.group] + "22")
+  .attr("stroke", d => colors[d.group]);
+
+node.append("text")
+  .text(d => d.id)
+  .attr("dy", d => nodeRadius[d.group] + 14)
+  .attr("text-anchor", "middle")
+  .style("font-size", d => d.group === "ui" ? "10px" : "11px");
+
+// Click background to deselect
+svg.on("click", () => {
+  clearHighlight();
+  document.getElementById("info").classList.remove("visible");
+});
+
+// Info panel
+function showInfo(d) {
+  const connectedLinks = links.filter(l =>
+    l.source.id === d.id || l.target.id === d.id
+  );
+  const incoming = connectedLinks.filter(l => l.target.id === d.id).map(l => l.source.id);
+  const outgoing = connectedLinks.filter(l => l.source.id === d.id).map(l => l.target.id);
+
+  document.getElementById("info-name").textContent = d.id;
+  document.getElementById("info-path").textContent = d.path;
+  document.getElementById("info-desc").textContent = d.desc;
+
+  let connHtml = "";
+  if (incoming.length) {
+    connHtml += `<strong>Imported by</strong>${incoming.map(n => `<span>${n}</span>`).join("")}`;
+  }
+  if (outgoing.length) {
+    connHtml += `<strong style="margin-top:8px">Imports</strong>${outgoing.map(n => `<span>${n}</span>`).join("")}`;
+  }
+  document.getElementById("info-connections").innerHTML = connHtml;
+  document.getElementById("info").classList.add("visible");
+}
+
+// Highlight
+function highlightNode(d) {
+  const connectedIds = new Set([d.id]);
+  links.forEach(l => {
+    if (l.source.id === d.id) connectedIds.add(l.target.id);
+    if (l.target.id === d.id) connectedIds.add(l.source.id);
+  });
+
+  node.classed("dimmed", n => !connectedIds.has(n.id));
+  link.classed("highlighted", l => l.source.id === d.id || l.target.id === d.id);
+  link.classed("dimmed",      l => l.source.id !== d.id && l.target.id !== d.id);
+}
+
+function clearHighlight() {
+  node.classed("dimmed", false);
+  link.classed("highlighted", false);
+  link.classed("dimmed", false);
+}
+
+// Simulation tick
+simulation.on("tick", () => {
+  link
+    .attr("x1", d => d.source.x)
+    .attr("y1", d => d.source.y)
+    .attr("x2", d => {
+      const dx = d.target.x - d.source.x;
+      const dy = d.target.y - d.source.y;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      const r = nodeRadius[d.target.group] + 2;
+      return d.target.x - (dx / dist) * r;
+    })
+    .attr("y2", d => {
+      const dx = d.target.x - d.source.x;
+      const dy = d.target.y - d.source.y;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      const r = nodeRadius[d.target.group] + 2;
+      return d.target.y - (dy / dist) * r;
+    });
+
+  node.attr("transform", d => `translate(${d.x},${d.y})`);
+});
+
+window.addEventListener("resize", () => {
+  svg.attr("width", window.innerWidth).attr("height", window.innerHeight);
+  simulation.force("center", d3.forceCenter(window.innerWidth / 2, window.innerHeight / 2));
+  simulation.alpha(0.3).restart();
+});
+</script>
+</body>
+</html>
