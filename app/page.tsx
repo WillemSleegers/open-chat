@@ -1,15 +1,15 @@
-'use client';
+"use client"
 
-import { useState } from 'react';
-import { useModel } from '@/lib/useModel';
-import { LoadingScreen } from '@/components/LoadingScreen';
-import { Header } from '@/components/Header';
-import { RawView } from '@/components/RawView';
-import { PolishedView } from '@/components/PolishedView';
-import { ChatInput } from '@/components/ChatInput';
-import { SettingsPanel } from '@/components/SettingsPanel';
+import { useState } from "react"
+import { useModel } from "@/lib/useModel"
+import { LoadingScreen } from "@/components/LoadingScreen"
+import { Header } from "@/components/Header"
+import { RawView } from "@/components/RawView"
+import { PolishedView } from "@/components/PolishedView"
+import { ChatInput } from "@/components/ChatInput"
+import { SettingsPanel } from "@/components/SettingsPanel"
 
-type View = 'raw' | 'polished';
+type View = "raw" | "polished"
 
 export default function Home() {
   const {
@@ -26,23 +26,23 @@ export default function Home() {
     updateSystemPrompt,
     updateEnableThinking,
     newConversation,
-  } = useModel();
+  } = useModel()
 
-  const [view, setView] = useState<View>('raw');
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [view, setView] = useState<View>("raw")
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
-  if (status === 'idle' || status === 'loading') {
-    return <LoadingScreen progress={loadingProgress} />;
+  if (status === "idle" || status === "loading") {
+    return <LoadingScreen progress={loadingProgress} />
   }
 
-  if (status === 'error') {
+  if (status === "error") {
     return (
       <div className="flex h-screen items-center justify-center">
         <p className="text-sm text-destructive">
           Failed to load model. Check the console for details.
         </p>
       </div>
-    );
+    )
   }
 
   return (
@@ -55,7 +55,7 @@ export default function Home() {
         isGenerating={isGenerating}
       />
 
-      {view === 'raw' ? (
+      {view === "raw" ? (
         <RawView
           messages={messages}
           currentPromptString={currentPromptString}
@@ -71,7 +71,12 @@ export default function Home() {
         />
       )}
 
-      <ChatInput onSend={sendMessage} disabled={isGenerating} />
+      <ChatInput
+        onSend={sendMessage}
+        disabled={isGenerating}
+        enableThinking={enableThinking}
+        onEnableThinkingChange={updateEnableThinking}
+      />
 
       <SettingsPanel
         open={settingsOpen}
@@ -79,9 +84,7 @@ export default function Home() {
         systemPrompt={systemPrompt}
         onSystemPromptChange={updateSystemPrompt}
         modelDevice={modelDevice}
-        enableThinking={enableThinking}
-        onEnableThinkingChange={updateEnableThinking}
       />
     </div>
-  );
+  )
 }

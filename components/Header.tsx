@@ -1,67 +1,60 @@
-'use client';
+"use client"
 
-import { Settings, RotateCcw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Settings, RotateCcw } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
-type View = 'raw' | 'polished';
+type View = "raw" | "polished"
 
 type Props = {
-  view: View;
-  onViewChange: (view: View) => void;
-  onSettingsOpen: () => void;
-  onNewConversation: () => void;
-  isGenerating: boolean;
-};
+  view: View
+  onViewChange: (view: View) => void
+  onSettingsOpen: () => void
+  onNewConversation: () => void
+  isGenerating: boolean
+}
 
-export function Header({ view, onViewChange, onSettingsOpen, onNewConversation, isGenerating }: Props) {
+export function Header({
+  view,
+  onViewChange,
+  onSettingsOpen,
+  onNewConversation,
+  isGenerating,
+}: Props) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b bg-background px-4">
-      <span className="font-semibold tracking-tight">Open Chat</span>
+    <header className="fixed top-6 left-0 right-0 z-50 px-4">
+      <div className="mx-auto flex h-12 max-w-2xl items-center justify-between rounded-2xl border bg-background/95 px-4 shadow-lg backdrop-blur-sm">
+        <span className="font-semibold tracking-tight">Open Chat</span>
 
-      <div className="flex items-center rounded-md border p-0.5 text-sm">
-        <button
-          onClick={() => onViewChange('raw')}
-          className={`rounded px-3 py-1 font-mono text-xs transition-colors ${
-            view === 'raw'
-              ? 'bg-foreground text-background'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Raw
-        </button>
-        <button
-          onClick={() => onViewChange('polished')}
-          className={`rounded px-3 py-1 text-xs transition-colors ${
-            view === 'polished'
-              ? 'bg-foreground text-background'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Polished
-        </button>
-      </div>
+        <Tabs value={view} onValueChange={(v) => onViewChange(v as View)}>
+          <TabsList>
+            <TabsTrigger value="raw">Raw view</TabsTrigger>
+            <TabsTrigger value="polished">Polished view</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
-      <div className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={onNewConversation}
-          disabled={isGenerating}
-          title="New conversation"
-        >
-          <RotateCcw className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={onSettingsOpen}
-          title="Settings"
-        >
-          <Settings className="h-4 w-4" />
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={onNewConversation}
+            disabled={isGenerating}
+            title="Reset conversation"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={onSettingsOpen}
+            title="Settings"
+          >
+            <Settings className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </header>
-  );
+  )
 }

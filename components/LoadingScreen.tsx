@@ -1,22 +1,22 @@
-'use client';
+"use client"
 
-import { Progress } from '@/components/ui/progress';
-import type { LoadingProgress } from '@/lib/types';
+import { Progress } from "@/components/ui/progress"
+import type { LoadingProgress } from "@/lib/types"
 
 type Props = {
-  progress: LoadingProgress;
-};
+  progress: LoadingProgress
+}
 
 export function LoadingScreen({ progress }: Props) {
-  const pct = Math.round(progress.progress);
-  const filename = progress.file ? progress.file.split('/').pop() : '';
+  const pct = Math.round(progress.progress)
+  const filename = progress.file ? progress.file.split("/").pop() : ""
 
   return (
     <div className="flex h-screen w-full flex-col items-center justify-center gap-6 bg-background px-8">
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Open Chat</h1>
         <p className="text-sm text-muted-foreground">
-          Downloading the AI to your browser. This only happens once.
+          Downloading the model to your browser. This only happens once.
         </p>
       </div>
 
@@ -28,5 +28,5 @@ export function LoadingScreen({ progress }: Props) {
         </div>
       </div>
     </div>
-  );
+  )
 }

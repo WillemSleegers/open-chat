@@ -45,7 +45,7 @@ export function RawView({ messages, currentPromptString, currentRawStream, isGen
 
   return (
     <div className="flex-1 overflow-y-auto bg-white font-mono">
-      <div className="p-4">
+      <div className="p-4 pt-28 pb-28">
         {isEmpty ? (
           <div className="flex h-full items-center justify-center pt-20">
             <p className="text-sm text-zinc-400">

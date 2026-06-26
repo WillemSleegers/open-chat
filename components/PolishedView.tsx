@@ -108,7 +108,7 @@ export function PolishedView({ messages, isGenerating, currentRawStream, enableT
     : stripTokens(currentRawStream);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-background p-4">
+    <div className="flex-1 overflow-y-auto bg-background p-4 pt-28 pb-28">
       {isEmpty ? (
         <div className="flex h-full items-center justify-center">
           <p className="text-sm text-muted-foreground">Start a conversation</p>

@@ -73,7 +73,6 @@ async function generate(
 
   try {
     // Get the full formatted prompt string for the raw view
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const tokenizer = (generator as any).tokenizer
     const basePrompt: string = tokenizer.apply_chat_template(fullMessages, {
       tokenize: false,
@@ -95,7 +94,6 @@ async function generate(
       },
     })
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (generator as any)(promptString, {
       max_new_tokens: 512,
       streamer,
@@ -106,7 +104,8 @@ async function generate(
 
     // The TextStreamer consumes the EOS token as a stop signal without emitting it.
     // Append it explicitly so the raw view shows the complete model output.
-    const eosToken = typeof tokenizer.eos_token === "string" ? tokenizer.eos_token : ""
+    const eosToken =
+      typeof tokenizer.eos_token === "string" ? tokenizer.eos_token : ""
     post({ type: "done", fullOutput: fullOutput + eosToken })
   } catch (err: unknown) {
     post({
