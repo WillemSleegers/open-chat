@@ -1,9 +1,0 @@
-- generic [active] [ref=e1]:
-  - generic [ref=e2]:
-    - generic [ref=e3]:
-      - heading "Open Chat" [level=1] [ref=e4]
-      - paragraph [ref=e5]: Downloading the model to your browser. This only happens once.
-    - generic [ref=e6]:
-      - progressbar [ref=e7]: x
-      - generic [ref=e10]: 0%
-  - alert [ref=e11]
