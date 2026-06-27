@@ -2,6 +2,7 @@
 import { pipeline, env, TextStreamer } from "@huggingface/transformers"
 import type { WorkerInMessage, WorkerOutMessage } from "../lib/types"
 import { MODEL_ID } from "../lib/model"
+import { classifyError } from "../lib/errors"
 
 env.allowLocalModels = false
 env.allowRemoteModels = true
@@ -47,10 +48,8 @@ async function loadModel() {
 
     post({ type: "ready", device: activeDevice })
   } catch (err: unknown) {
-    post({
-      type: "error",
-      message: err instanceof Error ? err.message : String(err),
-    })
+    const { kind, message } = classifyError(err)
+    post({ type: "error", phase: "load", kind, message })
   }
 }
 
@@ -60,7 +59,12 @@ async function generate(
   enableThinking: boolean,
 ) {
   if (!generator) {
-    post({ type: "error", message: "Model not loaded" })
+    post({
+      type: "error",
+      phase: "generate",
+      kind: "generation",
+      message: "Model not loaded",
+    })
     return
   }
 
@@ -106,10 +110,8 @@ async function generate(
       typeof tokenizer.eos_token === "string" ? tokenizer.eos_token : ""
     post({ type: "done", fullOutput: fullOutput + eosToken })
   } catch (err: unknown) {
-    post({
-      type: "error",
-      message: err instanceof Error ? err.message : String(err),
-    })
+    const { kind, message } = classifyError(err)
+    post({ type: "error", phase: "generate", kind, message })
   }
 }
 

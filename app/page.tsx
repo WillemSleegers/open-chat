@@ -4,6 +4,9 @@ import { useState } from "react"
 import { useModel } from "@/lib/useModel"
 import { WelcomeScreen } from "@/components/WelcomeScreen"
 import { LoadingScreen } from "@/components/LoadingScreen"
+import { UnsupportedScreen } from "@/components/UnsupportedScreen"
+import { ErrorScreen } from "@/components/ErrorScreen"
+import { GenerationErrorBanner } from "@/components/GenerationErrorBanner"
 import { Header } from "@/components/Header"
 import { RawView } from "@/components/RawView"
 import { PolishedView } from "@/components/PolishedView"
@@ -17,6 +20,9 @@ export default function Home() {
     status,
     modelDevice,
     loadingProgress,
+    capabilities,
+    loadError,
+    generationError,
     messages,
     isGenerating,
     currentRawStream,
@@ -24,6 +30,8 @@ export default function Home() {
     systemPrompt,
     enableThinking,
     sendMessage,
+    retryGeneration,
+    dismissGenerationError,
     updateSystemPrompt,
     updateEnableThinking,
     newConversation,
@@ -33,8 +41,17 @@ export default function Home() {
   const [view, setView] = useState<View>("raw")
   const [settingsOpen, setSettingsOpen] = useState(false)
 
+  if (status === "unsupported") {
+    return <UnsupportedScreen />
+  }
+
   if (status === "idle") {
-    return <WelcomeScreen onLoadModel={loadModel} />
+    // Hold the screen blank until the capability check resolves so we don't
+    // flash the welcome screen before deciding it's unsupported.
+    if (!capabilities) return <div className="h-screen bg-background" />
+    return (
+      <WelcomeScreen onLoadModel={loadModel} capabilities={capabilities} />
+    )
   }
 
   if (status === "loading") {
@@ -43,11 +60,10 @@ export default function Home() {
 
   if (status === "error") {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <p className="text-sm text-destructive">
-          Failed to load model. Check the console for details.
-        </p>
-      </div>
+      <ErrorScreen
+        error={loadError ?? { kind: "unknown", message: "Unknown error" }}
+        onRetry={loadModel}
+      />
     )
   }
 
@@ -78,6 +94,15 @@ export default function Home() {
           />
         )}
       </main>
+
+      {generationError && (
+        <GenerationErrorBanner
+          error={generationError}
+          onRetry={retryGeneration}
+          onDismiss={dismissGenerationError}
+          disabled={isGenerating}
+        />
+      )}
 
       <ChatInput
         onSend={sendMessage}

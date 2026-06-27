@@ -1,7 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import type { Message, ModelStatus, LoadingProgress, WorkerOutMessage } from './types';
+import type {
+  Message,
+  ModelStatus,
+  LoadingProgress,
+  WorkerOutMessage,
+  AppError,
+} from './types';
+import { detectCapabilities, type Capabilities } from './capabilities';
 
 export const DEFAULT_SYSTEM_PROMPT = 'You are a helpful assistant.';
 
@@ -52,11 +59,28 @@ export function useModel() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [currentRawStream, setCurrentRawStream] = useState('');
   const [currentPromptString, setCurrentPromptString] = useState('');
+  const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
+  const [loadError, setLoadError] = useState<AppError | null>(null);
+  const [generationError, setGenerationError] = useState<AppError | null>(null);
 
   // Keep refs in sync with state so the worker message handler can read latest values
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => { systemPromptRef.current = systemPrompt; }, [systemPrompt]);
   useEffect(() => { enableThinkingRef.current = enableThinking; }, [enableThinking]);
+
+  // Pre-flight capability check. If the browser can't run a worker + wasm at
+  // all, surface that instead of letting the user start a doomed download.
+  useEffect(() => {
+    let cancelled = false;
+    detectCapabilities().then((caps) => {
+      if (cancelled) return;
+      setCapabilities(caps);
+      if (!caps.supported) setStatus('unsupported');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const worker = new Worker(new URL('../workers/model.worker.ts', import.meta.url));
@@ -116,9 +140,16 @@ export function useModel() {
         }
 
         case 'error':
-          console.error('Worker error:', data.message);
-          setStatus('error');
+          console.error(`Worker error (${data.phase}):`, data.message);
           setIsGenerating(false);
+          if (data.phase === 'generate') {
+            // The model is still loaded — keep the session, surface an inline
+            // error the user can retry instead of blanking the whole app.
+            setGenerationError({ kind: data.kind, message: data.message });
+          } else {
+            setLoadError({ kind: data.kind, message: data.message });
+            setStatus('error');
+          }
           break;
       }
     };
@@ -129,10 +160,25 @@ export function useModel() {
   }, []);
 
   const loadModel = useCallback(() => {
-    if (!workerRef.current || status !== 'idle') return;
+    // Allow starting from the welcome screen ('idle') or retrying after a
+    // failed load ('error').
+    if (!workerRef.current || (status !== 'idle' && status !== 'error')) return;
+    setLoadError(null);
     setStatus('loading');
     workerRef.current.postMessage({ type: 'load' });
   }, [status]);
+
+  const runGenerate = useCallback((msgs: Message[]) => {
+    if (!workerRef.current) return;
+    setGenerationError(null);
+    setIsGenerating(true);
+    workerRef.current.postMessage({
+      type: 'generate',
+      messages: msgs.map((m) => ({ role: m.role, content: m.content })),
+      systemPrompt: systemPromptRef.current,
+      enableThinking: enableThinkingRef.current,
+    });
+  }, []);
 
   const sendMessage = useCallback(
     (content: string) => {
@@ -150,17 +196,22 @@ export function useModel() {
       setMessages(newMessages);
       messagesRef.current = newMessages;
 
-      setIsGenerating(true);
-
-      workerRef.current.postMessage({
-        type: 'generate',
-        messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
-        systemPrompt: systemPromptRef.current,
-        enableThinking: enableThinkingRef.current,
-      });
+      runGenerate(newMessages);
     },
-    [isGenerating, status],
+    [isGenerating, status, runGenerate],
   );
+
+  // Re-run generation for the last user turn after a generation error.
+  const retryGeneration = useCallback(() => {
+    if (isGenerating || status !== 'ready') return;
+    const msgs = messagesRef.current;
+    if (msgs.length === 0 || msgs[msgs.length - 1].role !== 'user') return;
+    runGenerate(msgs);
+  }, [isGenerating, status, runGenerate]);
+
+  const dismissGenerationError = useCallback(() => {
+    setGenerationError(null);
+  }, []);
 
   const updateSystemPrompt = useCallback((value: string) => {
     setSystemPrompt(value);
@@ -179,12 +230,16 @@ export function useModel() {
     setCurrentRawStream('');
     setCurrentPromptString('');
     currentPromptStringRef.current = '';
+    setGenerationError(null);
   }, [isGenerating]);
 
   return {
     status,
     modelDevice,
     loadingProgress,
+    capabilities,
+    loadError,
+    generationError,
     messages,
     isGenerating,
     currentRawStream,
@@ -192,6 +247,8 @@ export function useModel() {
     systemPrompt,
     enableThinking,
     sendMessage,
+    retryGeneration,
+    dismissGenerationError,
     updateSystemPrompt,
     updateEnableThinking,
     newConversation,

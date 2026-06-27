@@ -6,7 +6,19 @@ export type Message = {
   promptString: string;
 };
 
-export type ModelStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type ModelStatus =
+  | 'idle'
+  | 'loading'
+  | 'ready'
+  | 'error'
+  | 'unsupported';
+
+export type ErrorKind = 'network' | 'oom' | 'generation' | 'unknown';
+
+export type AppError = {
+  kind: ErrorKind;
+  message: string;
+};
 
 export type LoadingProgress = {
   file: string;
@@ -30,4 +42,9 @@ export type WorkerOutMessage =
   | { type: 'prompt'; promptString: string }
   | { type: 'token'; token: string }
   | { type: 'done'; fullOutput: string }
-  | { type: 'error'; message: string };
+  | {
+      type: 'error';
+      phase: 'load' | 'generate';
+      kind: ErrorKind;
+      message: string;
+    };
