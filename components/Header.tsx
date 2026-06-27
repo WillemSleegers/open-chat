@@ -22,8 +22,8 @@ export function Header({
   isGenerating,
 }: Props) {
   return (
-    <header className="fixed top-6 left-0 right-0 z-50 px-4">
-      <div className="mx-auto flex h-12 max-w-2xl items-center justify-between rounded-2xl border bg-background/95 px-4 shadow-lg backdrop-blur-sm">
+    <header className="shrink-0 pt-6 pb-2">
+      <div className="flex h-12 items-center justify-between rounded-2xl border bg-background/95 px-4 shadow-lg backdrop-blur-sm">
         <span className="font-semibold tracking-tight">Open Chat</span>
 
         <Tabs value={view} onValueChange={(v) => onViewChange(v as View)}>

@@ -37,42 +37,44 @@ export function RawView({ messages, currentPromptString, currentRawStream, isGen
     .filter((m) => m.role === 'assistant')
     .map((m, i) => ({ index: i, promptString: m.promptString, rawOutput: m.rawOutput }));
 
+  // Scroll only when a new message is sent (a fresh prompt arrives), not as
+  // tokens stream in.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [exchanges.length, currentRawStream]);
+    if (currentPromptString) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [currentPromptString]);
 
   const isEmpty = exchanges.length === 0 && !isGenerating;
 
   return (
-    <div className="flex-1 overflow-y-auto bg-white font-mono">
-      <div className="p-4 pt-28 pb-28">
-        {isEmpty ? (
-          <div className="flex h-full items-center justify-center pt-20">
-            <p className="text-sm text-zinc-400">
-              Send a message to see the raw model I/O
-            </p>
-          </div>
-        ) : (
-          <div className="mx-auto max-w-3xl space-y-6">
-            {exchanges.map((ex) => (
-              <Exchange
-                key={ex.index}
-                promptString={ex.promptString}
-                rawOutput={ex.rawOutput}
-              />
-            ))}
+    <div className="flex min-h-full flex-col bg-white py-4 font-mono">
+      {isEmpty ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-sm text-zinc-400">
+            Send a message to see the raw model I/O
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {exchanges.map((ex) => (
+            <Exchange
+              key={ex.index}
+              promptString={ex.promptString}
+              rawOutput={ex.rawOutput}
+            />
+          ))}
 
-            {isGenerating && currentPromptString && (
-              <Exchange
-                promptString={currentPromptString}
-                rawOutput={currentRawStream}
-                isStreaming
-              />
-            )}
-          </div>
-        )}
-        <div ref={bottomRef} />
-      </div>
+          {isGenerating && currentPromptString && (
+            <Exchange
+              promptString={currentPromptString}
+              rawOutput={currentRawStream}
+              isStreaming
+            />
+          )}
+        </div>
+      )}
+      <div ref={bottomRef} />
     </div>
   );
 }

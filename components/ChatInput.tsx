@@ -37,8 +37,8 @@ export function ChatInput({
   }
 
   return (
-    <div className="fixed bottom-6 left-0 right-0 z-50 px-4">
-      <div className="h-30 mx-auto flex max-w-2xl flex-col rounded-2xl border bg-background/95 p-2 gap-1 shadow-lg backdrop-blur-sm">
+    <div className="shrink-0 pt-2 pb-6">
+      <div className="h-30 flex flex-col rounded-2xl border bg-background/95 p-2 gap-1 shadow-lg backdrop-blur-sm">
         <Textarea
           ref={ref}
           placeholder="Message… (Enter to send, Shift+Enter for newline)"

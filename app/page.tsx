@@ -52,7 +52,7 @@ export default function Home() {
   }
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="mx-auto flex h-screen max-w-2xl flex-col px-4">
       <Header
         view={view}
         onViewChange={setView}
@@ -61,21 +61,23 @@ export default function Home() {
         isGenerating={isGenerating}
       />
 
-      {view === "raw" ? (
-        <RawView
-          messages={messages}
-          currentPromptString={currentPromptString}
-          currentRawStream={currentRawStream}
-          isGenerating={isGenerating}
-        />
-      ) : (
-        <PolishedView
-          messages={messages}
-          isGenerating={isGenerating}
-          currentRawStream={currentRawStream}
-          enableThinking={enableThinking}
-        />
-      )}
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        {view === "raw" ? (
+          <RawView
+            messages={messages}
+            currentPromptString={currentPromptString}
+            currentRawStream={currentRawStream}
+            isGenerating={isGenerating}
+          />
+        ) : (
+          <PolishedView
+            messages={messages}
+            isGenerating={isGenerating}
+            currentRawStream={currentRawStream}
+            enableThinking={enableThinking}
+          />
+        )}
+      </main>
 
       <ChatInput
         onSend={sendMessage}

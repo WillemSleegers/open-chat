@@ -86,9 +86,11 @@ function stripTokens(raw: string): string {
 export function PolishedView({ messages, isGenerating, currentRawStream, enableThinking }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  // Scroll only when the user sends a message, not as tokens stream in.
+  const userMessageCount = messages.filter((m) => m.role === 'user').length;
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, currentRawStream]);
+  }, [userMessageCount]);
 
   const isEmpty = messages.length === 0 && !isGenerating;
 
@@ -108,13 +110,13 @@ export function PolishedView({ messages, isGenerating, currentRawStream, enableT
     : stripTokens(currentRawStream);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-background p-4 pt-28 pb-28">
+    <div className="flex min-h-full flex-col py-4">
       {isEmpty ? (
-        <div className="flex h-full items-center justify-center">
+        <div className="flex flex-1 items-center justify-center">
           <p className="text-sm text-muted-foreground">Start a conversation</p>
         </div>
       ) : (
-        <div className="mx-auto max-w-2xl space-y-3">
+        <div className="space-y-3">
           {messages.map((msg, i) =>
             msg.role === 'user' ? (
               <UserBubble key={i} content={msg.content} />
