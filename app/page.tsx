@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useModel } from "@/lib/useModel"
+import { WelcomeScreen } from "@/components/WelcomeScreen"
 import { LoadingScreen } from "@/components/LoadingScreen"
 import { Header } from "@/components/Header"
 import { RawView } from "@/components/RawView"
@@ -26,12 +27,17 @@ export default function Home() {
     updateSystemPrompt,
     updateEnableThinking,
     newConversation,
+    loadModel,
   } = useModel()
 
   const [view, setView] = useState<View>("raw")
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  if (status === "idle" || status === "loading") {
+  if (status === "idle") {
+    return <WelcomeScreen onLoadModel={loadModel} />
+  }
+
+  if (status === "loading") {
     return <LoadingScreen progress={loadingProgress} />
   }
 

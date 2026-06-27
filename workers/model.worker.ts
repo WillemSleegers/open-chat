@@ -1,9 +1,7 @@
 /// <reference types="@webgpu/types" />
 import { pipeline, env, TextStreamer } from "@huggingface/transformers"
 import type { WorkerInMessage, WorkerOutMessage } from "../lib/types"
-
-// The model to load — swap this to try a different ONNX model
-const MODEL_ID = "onnx-community/gemma-4-E2B-it-ONNX"
+import { MODEL_ID } from "../lib/model"
 
 env.allowLocalModels = false
 env.allowRemoteModels = true

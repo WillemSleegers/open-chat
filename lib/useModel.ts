@@ -123,12 +123,16 @@ export function useModel() {
       }
     };
 
-    worker.postMessage({ type: 'load' });
-
     return () => {
       worker.terminate();
     };
   }, []);
+
+  const loadModel = useCallback(() => {
+    if (!workerRef.current || status !== 'idle') return;
+    setStatus('loading');
+    workerRef.current.postMessage({ type: 'load' });
+  }, [status]);
 
   const sendMessage = useCallback(
     (content: string) => {
@@ -191,5 +195,6 @@ export function useModel() {
     updateSystemPrompt,
     updateEnableThinking,
     newConversation,
+    loadModel,
   };
 }
