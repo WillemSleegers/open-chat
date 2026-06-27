@@ -1,4 +1,4 @@
-// The model to load — swap this to try a different ONNX model.
+// The model to load. Swap this to try a different ONNX model.
 // Shared between the worker (which downloads it) and the UI (which names it
 // on the welcome screen before the user consents to the download).
 export const MODEL_ID = "onnx-community/gemma-4-E2B-it-ONNX"

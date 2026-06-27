@@ -81,6 +81,17 @@
   --ring: oklch(0.556 0 0);
 }
 
+/* Indeterminate loading bar used while the model loads from cache or the
+   inference session initializes (no download progress to report). */
+@keyframes indeterminate-bar {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--border);

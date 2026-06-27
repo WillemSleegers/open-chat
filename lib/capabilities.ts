@@ -40,7 +40,7 @@ export async function detectCapabilities(): Promise<Capabilities> {
       }
     }
   } catch {
-    // Storage estimate unavailable — assume caching is fine.
+    // Storage estimate unavailable; assume caching is fine.
   }
 
   return { supported, webgpu, mayNotCache }

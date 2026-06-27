@@ -78,7 +78,7 @@ export function SettingsPanel({
                   ? "WebGPU"
                   : modelDevice === "wasm"
                     ? "WASM"
-                    : "—"}
+                    : "Unknown"}
               </dd>
             </div>
           </dl>

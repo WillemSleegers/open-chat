@@ -12,7 +12,7 @@ export function UnsupportedScreen() {
         </h1>
         <p className="text-sm text-muted-foreground">
           Open Chat runs the model entirely on your device, which needs Web
-          Workers and WebAssembly — and ideally WebGPU. Your current browser is
+          Workers and WebAssembly (and ideally WebGPU). Your current browser is
           missing what&apos;s required.
         </p>
         <p className="text-sm text-muted-foreground">

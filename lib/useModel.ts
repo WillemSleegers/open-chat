@@ -143,8 +143,8 @@ export function useModel() {
           console.error(`Worker error (${data.phase}):`, data.message);
           setIsGenerating(false);
           if (data.phase === 'generate') {
-            // The model is still loaded — keep the session, surface an inline
-            // error the user can retry instead of blanking the whole app.
+            // The model is still loaded, so keep the session and surface an
+            // inline error the user can retry instead of blanking the whole app.
             setGenerationError({ kind: data.kind, message: data.message });
           } else {
             setLoadError({ kind: data.kind, message: data.message });

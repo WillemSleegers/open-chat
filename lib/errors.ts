@@ -44,7 +44,7 @@ export function describeError(
         return {
           title: "Couldn't download the model",
           description:
-            "The download failed. Check your internet connection and try again. The model is hosted on Hugging Face — some networks, VPNs, or browser extensions block it.",
+            "The download failed. Check your internet connection and try again. The model is hosted on Hugging Face, and some networks, VPNs, or browser extensions block it.",
         }
       case "oom":
         return {

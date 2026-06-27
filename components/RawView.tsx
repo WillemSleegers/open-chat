@@ -51,8 +51,9 @@ export function RawView({ messages, currentPromptString, currentRawStream, isGen
     <div className="flex min-h-full flex-col bg-white py-4 font-mono">
       {isEmpty ? (
         <div className="flex flex-1 items-center justify-center">
-          <p className="text-sm text-zinc-400">
-            Send a message to see the raw model I/O
+          <p className="max-w-sm text-center text-sm text-zinc-400">
+            Send a message to see the exact text the model receives and
+            generates, including the full prompt template and special tokens.
           </p>
         </div>
       ) : (

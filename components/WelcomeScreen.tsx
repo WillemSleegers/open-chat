@@ -37,8 +37,8 @@ export function WelcomeScreen({ onLoadModel, capabilities }: Props) {
         <h1 className="text-2xl font-semibold tracking-tight">Open Chat</h1>
         <p className="text-sm text-muted-foreground">
           A chat that runs entirely in your browser. Nothing you type is sent to
-          a server — but to make that work, the model has to be downloaded to
-          your device first.
+          a server, but to make that work the model has to be downloaded to your
+          device first.
         </p>
       </div>
 
