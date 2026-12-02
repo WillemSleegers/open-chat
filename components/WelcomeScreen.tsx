@@ -2,12 +2,22 @@
 
 import { Download, Gauge, HardDriveDownload } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { MODEL_ID, MODEL_NAME, MODEL_DOWNLOAD_SIZE } from "@/lib/model"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Label } from "@/components/ui/label"
+import { MODELS, getModel } from "@/lib/model"
 import type { Capabilities } from "@/lib/capabilities"
 
 type Props = {
   onLoadModel: () => void
   capabilities: Capabilities | null
+  selectedModelId: string
+  onSelectModel: (id: string) => void
 }
 
 function Warning({
@@ -25,11 +35,21 @@ function Warning({
   )
 }
 
-export function WelcomeScreen({ onLoadModel, capabilities }: Props) {
+export function WelcomeScreen({
+  onLoadModel,
+  capabilities,
+  selectedModelId,
+  onSelectModel,
+}: Props) {
   // capabilities === null means detection is still running; treat as no
   // warnings yet rather than flashing false positives.
   const slowMode = capabilities ? !capabilities.webgpu : false
   const mayNotCache = capabilities ? capabilities.mayNotCache : false
+
+  const model = getModel(selectedModelId)
+  // Until detection finishes we don't know which build will be fetched, so
+  // quote the larger of the two rather than promising the smaller one.
+  const downloadSize = capabilities?.webgpu ? model.webgpuSize : model.wasmSize
 
   return (
     <div className="flex h-screen w-full flex-col items-center justify-center gap-6 bg-background px-8">
@@ -43,17 +63,37 @@ export function WelcomeScreen({ onLoadModel, capabilities }: Props) {
       </div>
 
       <div className="w-full max-w-sm space-y-3 rounded-2xl border bg-muted/30 p-4 text-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-muted-foreground">Model</span>
-          <span className="font-medium">{MODEL_NAME}</span>
+        <div className="space-y-1.5">
+          <Label htmlFor="model-select" className="text-muted-foreground">
+            Model
+          </Label>
+          <Select
+            value={selectedModelId}
+            onValueChange={(value) => onSelectModel(value as string)}
+          >
+            <SelectTrigger id="model-select" className="w-full">
+              {/* Base UI renders the raw value by default, so map it to the
+                  display name. */}
+              <SelectValue>{(value: string) => getModel(value).name}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {MODELS.map((m) => (
+                <SelectItem key={m.id} value={m.id}>
+                  {m.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">{model.blurb}</p>
         </div>
-        <div className="flex items-center justify-between">
+
+        <div className="flex items-center justify-between border-t pt-3">
           <span className="text-muted-foreground">Download size</span>
-          <span className="font-medium">{MODEL_DOWNLOAD_SIZE}</span>
+          <span className="font-medium">{downloadSize}</span>
         </div>
         <div className="flex items-center justify-between gap-4">
           <span className="text-muted-foreground">Source</span>
-          <span className="truncate font-mono text-xs">{MODEL_ID}</span>
+          <span className="truncate font-mono text-xs">{model.id}</span>
         </div>
       </div>
 

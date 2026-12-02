@@ -9,20 +9,34 @@ import type {
   AppError,
 } from './types';
 import { detectCapabilities, type Capabilities } from './capabilities';
+import { DEFAULT_MODEL_ID } from './model';
 
 export const DEFAULT_SYSTEM_PROMPT = 'You are a helpful assistant.';
 
-const THINK_END = '<channel|>';
+// Model families close their reasoning block differently: Qwen3 emits
+// </think>, gpt-oss-style harmony formats emit <channel|>. Check for each so
+// the polished view doesn't leak reasoning as message content.
+const THINK_END_TOKENS = ['</think>', '<channel|>'];
+
+function splitThinking(raw: string): { thinking: string; rest: string } {
+  for (const token of THINK_END_TOKENS) {
+    const end = raw.indexOf(token);
+    if (end !== -1) {
+      return {
+        thinking: raw.slice(0, end).replace(/^\s*<think>/, '').trim(),
+        rest: raw.slice(end + token.length),
+      };
+    }
+  }
+  return { thinking: '', rest: raw };
+}
 
 function extractThinking(raw: string): string {
-  const end = raw.indexOf(THINK_END);
-  return end !== -1 ? raw.slice(0, end).trim() : '';
+  return splitThinking(raw).thinking;
 }
 
 function extractCleanContent(raw: string): string {
-  const end = raw.indexOf(THINK_END);
-  const afterThinking = end !== -1 ? raw.slice(end + THINK_END.length) : raw;
-  return afterThinking
+  return splitThinking(raw).rest
     .replace(/<\|im_end\|>/g, '')
     .replace(/<\|im_start\|>/g, '')
     .replace(/<\|end_of_turn\|>/g, '')
@@ -33,6 +47,8 @@ function extractCleanContent(raw: string): string {
     .replace(/<s>/g, '')
     .replace(/<\|turn>/g, '')
     .replace(/<turn\|>/g, '')
+    .replace(/<think>/g, '')
+    .replace(/<\/think>/g, '')
     .replace(/<bos>/g, '')
     .replace(/<eos>/g, '')
     .trim();
@@ -45,6 +61,8 @@ export function useModel() {
   const enableThinkingRef = useRef(false);
   const currentPromptStringRef = useRef('');
 
+  const [selectedModelId, setSelectedModelId] = useState(DEFAULT_MODEL_ID);
+  const [loadedModelId, setLoadedModelId] = useState(DEFAULT_MODEL_ID);
   const [status, setStatus] = useState<ModelStatus>('idle');
   const [modelDevice, setModelDevice] = useState<string>('');
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress>({
@@ -165,8 +183,9 @@ export function useModel() {
     if (!workerRef.current || (status !== 'idle' && status !== 'error')) return;
     setLoadError(null);
     setStatus('loading');
-    workerRef.current.postMessage({ type: 'load' });
-  }, [status]);
+    setLoadedModelId(selectedModelId);
+    workerRef.current.postMessage({ type: 'load', modelId: selectedModelId });
+  }, [status, selectedModelId]);
 
   const runGenerate = useCallback((msgs: Message[]) => {
     if (!workerRef.current) return;
@@ -235,6 +254,9 @@ export function useModel() {
 
   return {
     status,
+    selectedModelId,
+    loadedModelId,
+    setSelectedModelId,
     modelDevice,
     loadingProgress,
     capabilities,

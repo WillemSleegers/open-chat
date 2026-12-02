@@ -28,7 +28,7 @@ export type LoadingProgress = {
 };
 
 export type WorkerInMessage =
-  | { type: 'load' }
+  | { type: 'load'; modelId: string }
   | {
       type: 'generate';
       messages: { role: 'user' | 'assistant' | 'system'; content: string }[];

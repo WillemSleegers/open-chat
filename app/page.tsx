@@ -18,6 +18,9 @@ type View = "raw" | "polished"
 export default function Home() {
   const {
     status,
+    selectedModelId,
+    loadedModelId,
+    setSelectedModelId,
     modelDevice,
     loadingProgress,
     capabilities,
@@ -50,7 +53,12 @@ export default function Home() {
     // flash the welcome screen before deciding it's unsupported.
     if (!capabilities) return <div className="h-screen bg-background" />
     return (
-      <WelcomeScreen onLoadModel={loadModel} capabilities={capabilities} />
+      <WelcomeScreen
+        onLoadModel={loadModel}
+        capabilities={capabilities}
+        selectedModelId={selectedModelId}
+        onSelectModel={setSelectedModelId}
+      />
     )
   }
 
@@ -117,6 +125,7 @@ export default function Home() {
         systemPrompt={systemPrompt}
         onSystemPromptChange={updateSystemPrompt}
         modelDevice={modelDevice}
+        modelId={loadedModelId}
       />
     </div>
   )

@@ -16,9 +16,8 @@ type Props = {
   systemPrompt: string
   onSystemPromptChange: (value: string) => void
   modelDevice: string
+  modelId: string
 }
-
-const MODEL_ID = "onnx-community/Qwen2.5-0.5B-Instruct-ONNX"
 
 export function SettingsPanel({
   open,
@@ -26,6 +25,7 @@ export function SettingsPanel({
   systemPrompt,
   onSystemPromptChange,
   modelDevice,
+  modelId,
 }: Props) {
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -63,7 +63,7 @@ export function SettingsPanel({
           <dl className="space-y-1 font-mono text-xs">
             <div className="flex justify-between gap-4">
               <dt className="text-muted-foreground">Model</dt>
-              <dd className="text-right">{MODEL_ID.split("/").pop()}</dd>
+              <dd className="text-right">{modelId.split("/").pop()}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-muted-foreground">Quantization</dt>

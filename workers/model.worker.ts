@@ -1,7 +1,6 @@
 /// <reference types="@webgpu/types" />
 import { pipeline, env, TextStreamer } from "@huggingface/transformers"
 import type { WorkerInMessage, WorkerOutMessage } from "../lib/types"
-import { MODEL_ID } from "../lib/model"
 import { classifyError } from "../lib/errors"
 
 env.allowLocalModels = false
@@ -25,12 +24,12 @@ async function checkWebGPU(): Promise<boolean> {
   }
 }
 
-async function loadModel() {
+async function loadModel(modelId: string) {
   const hasGPU = await checkWebGPU()
   activeDevice = hasGPU ? "webgpu" : "wasm"
 
   try {
-    generator = await pipeline("text-generation", MODEL_ID, {
+    generator = await pipeline("text-generation", modelId, {
       device: activeDevice as "webgpu" | "wasm",
       dtype: activeDevice === "webgpu" ? "q4f16" : "q8",
       progress_callback: (progress: Record<string, unknown>) => {
@@ -118,7 +117,7 @@ async function generate(
 self.onmessage = async (event: MessageEvent<WorkerInMessage>) => {
   const msg = event.data
   if (msg.type === "load") {
-    await loadModel()
+    await loadModel(msg.modelId)
   } else if (msg.type === "generate") {
     await generate(msg.messages, msg.systemPrompt, msg.enableThinking)
   }
